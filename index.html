@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>decoder</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background: black;
+        color: #00ff00;
+        font-family: 'Courier New', Courier, monospace;
+        overflow: hidden;
+    }
+    canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 0;
+    }
+    .container {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        min-height: 100vh;
+    }
+    h1 {
+        font-size: 2.5em;
+        margin-bottom: 20px;
+        color: #00ff00;
+        text-shadow: 0 0 10px #00ff00;
+    }
+    textarea {
+        width: 90%;
+        max-width: 600px;
+        height: 80px;
+        background-color: rgba(0,0,0,0.8);
+        color: #00ff00;
+        border: 1px solid #00ff00;
+        padding: 10px;
+        font-family: monospace;
+        font-size: 1em;
+        margin-bottom: 10px;
+        resize: none;
+    }
+    button {
+        margin-top: 10px;
+        padding: 10px 20px;
+        background-color: rgba(0,0,0,0.8);
+        color: #00ff00;
+        border: 1px solid #00ff00;
+        cursor: pointer;
+        font-size: 1em;
+        transition: 0.2s;
+        text-shadow: 0 0 5px #00ff00;
+    }
+    button:hover {
+        background-color: #00ff00;
+        color: #000;
+        text-shadow: none;
+    }
+    #output {
+        margin-top: 20px;
+        width: 90%;
+        max-width: 600px;
+        background-color: rgba(0,0,0,0.8);
+        padding: 10px;
+        border: 1px solid #00ff00;
+        white-space: pre-wrap;
+        min-height: 60px;
+        font-family: monospace;
+        text-shadow: 0 0 5px #00ff00;
+    }
+</style>
+</head>
+<body>
+<canvas id="matrixCanvas"></canvas>
+<div class="container">
+    <h1>decoder</h1>
+    <textarea id="asmInput1" placeholder="mov rax,0x…"></textarea>
+    <textarea id="asmInput2" placeholder="mov rax,0x…"></textarea>
+    <textarea id="asmInput3" placeholder="mov rax,0x…"></textarea>
+    <button onclick="decodeASM()">decrypt</button>
+    <div id="output"></div>
+</div>
+
+<script>
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const letters = 'ABCDEFGHIJДKLMNOPQRSTUVWXYZ0123456А789@#$%^&*()*Н&^%Я';
+const fontSize = 16;
+const columns = canvas.width / fontSize;
+const drops = [];
+
+for(let x = 0; x < columns; x++) drops[x] = Math.random()*canvas.height;
+
+function draw() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#00ff00';
+    ctx.font = fontSize + 'px monospace';
+    for(let i=0; i<drops.length; i++){
+        const text = letters.charAt(Math.floor(Math.random()*letters.length));
+        ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+        if(drops[i]*fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+    }
+}
+setInterval(draw, 50);
+
+function decodeASM() {
+    const inputs = [
+        document.getElementById('asmInput1').value,
+        document.getElementById('asmInput2').value,
+        document.getElementById('asmInput3').value
+    ];
+
+    const outputDiv = document.getElementById('output');
+    outputDiv.textContent = '';
+
+    inputs.forEach((input, index) => {
+        const regex = /mov\s+rax,\s*0x([0-9a-fA-F]+)/;
+        const match = input.match(regex);
+
+        if(match) {
+            const hex = match[1];
+            const bytes = [];
+            for(let i=0; i<hex.length; i+=2){
+                const byte = parseInt(hex.substr(i,2),16);
+                if(byte !== 0) bytes.push(byte);
+            }
+            try {
+                const decoder = new TextDecoder('utf-8');
+                const str = decoder.decode(new Uint8Array(bytes));
+                outputDiv.textContent += `decipher №${index+1}: ${str}\n`;
+            } catch(e) {
+                outputDiv.textContent += `decipher №${index+1}: [decoding error]\n`;
+            }
+        } else {
+            outputDiv.textContent += `decipher №${index+1}: idk bro, no asm code lmao\n`;
+        }
+    });
+}
+</script>
+</body>
+</html>
